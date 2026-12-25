@@ -14,12 +14,21 @@ const WS_EX_NOACTIVATE: u32 = 0x8000000
 
 /// A window of a pixel out of the screen, that takes the keyboard from nobody.
 fn make(extra: u32, style: u32, owner: u64) -> u64 needs { TestSys } {
+    if !(std.os.target() is .Windows) {
+        return 0
+    }
     TestSys.create(WS_EX_NOACTIVATE | extra, std.sys.utf8_to_utf16_nul("STATIC"), 0, WS_POPUP | style, -32000, -32000, 1, 1, owner, 0, 0, 0)
 }
 
+fn unmake(window: u64) needs { TestSys } {
+    if std.os.target() is .Windows {
+        let _ = TestSys.destroy(window)
+    }
+}
+
 test "the windows of the program" {
-    provide { FrostSys, TestSys } {
-        if std.os.target() is .Windows {
+    if std.os.target() is .Windows {
+        provide { FrostSys, TestSys } {
             let main = make(0, WS_VISIBLE, 0)
             let hidden = make(0, 0, 0)
             let tool = make(0x80, WS_VISIBLE, 0)
@@ -28,18 +37,16 @@ test "the windows of the program" {
             assert main != 0 && all.contains(main)
             assert !all.contains(hidden) && !all.contains(tool) && !all.contains(owned)
             for w in [owned, tool, hidden, main] {
-                let _ = TestSys.destroy(w)
+                unmake(w)
             }
             assert !windows().contains(main)
-        } else {
-            assert windows().is_empty()
         }
     }
 }
 
 test "what shows behind a window" {
-    provide { FrostSys, TestSys } {
-        if std.os.target() is .Windows {
+    if std.os.target() is .Windows {
+        provide { FrostSys, TestSys } {
             let w = make(WS_EX_LAYERED, 0, 0)
             // Before Windows 11 22H2 it is refused.
             if put(w, .Acrylic, true) {
@@ -49,9 +56,17 @@ test "what shows behind a window" {
             } else {
                 assert of(w).is_none()
             }
-            let _ = TestSys.destroy(w)
+            unmake(w)
             assert !put(w, .Mica, true) && of(w).is_none()
         }
+    }
+}
+
+test "without a window, or outside Windows, there is nothing" {
+    provide { FrostSys } {
         assert !put(0, .Acrylic, true) && of(0).is_none()
+        if !(std.os.target() is .Windows) {
+            assert windows().is_empty() && !put(1, .Mica, false)
+        }
     }
 }

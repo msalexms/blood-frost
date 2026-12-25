@@ -23,7 +23,7 @@ Requires Blood 0.0.19. Add to your `package.blood`:
 deps: [
     Dep {
         name: "frost",
-        source: .Git { url: "https://github.com/msalexms/blood-frost", tag: "v0.1.0" },
+        source: .Git { url: "https://github.com/msalexms/blood-frost", tag: "v0.1.1" },
         allow_ffi: true,
     },
 ]
