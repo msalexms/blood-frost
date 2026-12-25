@@ -1,0 +1,108 @@
+/// What shows through a translucent window on Windows 11: the desktop blurred, only the wallpaper,
+/// or everything as it is. The window must already draw with transparency.
+namespace frost
+
+@derive(Copy, Eq, Show)
+pub enum Behind {
+    /// What is behind, blurred.
+    Acrylic
+    /// The wallpaper alone, blurred.
+    Mica
+    /// What is behind, as it is.
+    Clear
+}
+
+// Of `DwmSetWindowAttribute`.
+const DARK_MODE: u32 = 20
+const CORNERS: u32 = 33
+const BACKDROP: u32 = 38
+const ROUND: i32 = 2
+
+const GW_OWNER: u32 = 4
+const GWL_EXSTYLE: i32 = -20
+const WS_EX_TOOLWINDOW: i64 = 0x80
+
+@derive(Copy)
+@repr(C)
+struct Margins {
+    left: i32
+    right: i32
+    top: i32
+    bottom: i32
+}
+
+/// What is asked of the system on Windows. Elsewhere it has nothing.
+pub extern service FrostSys {
+    @target(os = "windows")
+    priv fn set(window: u64, attribute: u32, mut value: i32, size: u32) -> i32 = "DwmSetWindowAttribute";
+    @target(os = "windows")
+    priv fn get(window: u64, attribute: u32, mut value: i32, size: u32) -> i32 = "DwmGetWindowAttribute";
+    @target(os = "windows")
+    priv fn extend(window: u64, mut by: Margins) -> i32 = "DwmExtendFrameIntoClientArea";
+    @target(os = "windows")
+    priv fn find(parent: u64, after: u64, class: u64, title: u64) -> u64 = "FindWindowExW";
+    @target(os = "windows")
+    priv fn thread_of(window: u64, mut process: u32) -> u32 = "GetWindowThreadProcessId";
+    @target(os = "windows")
+    priv fn process() -> u32 = "GetCurrentProcessId";
+    @target(os = "windows")
+    priv fn visible(window: u64) -> i32 = "IsWindowVisible";
+    @target(os = "windows")
+    priv fn related(window: u64, how: u32) -> u64 = "GetWindow";
+    @target(os = "windows")
+    priv fn style(window: u64, which: i32) -> i64 = "GetWindowLongPtrW";
+}
+
+/// The `HWND`s of the main windows of this program that can be seen: not those that belong to
+/// another, nor tool windows. For when the toolkit doesn't tell its windows.
+pub fn windows() -> Vec<u64> needs { FrostSys } {
+    let out: Vec<u64> = []
+    if !(std.os.target() is .Windows) {
+        return out
+    }
+    let own = FrostSys.process()
+    let window = FrostSys.find(0, 0, 0, 0)
+    while window != 0 {
+        let process: u32 = 0
+        let _ = FrostSys.thread_of(window, mut process)
+        if process == own && FrostSys.visible(window) != 0 && FrostSys.related(window, GW_OWNER) == 0 && (FrostSys.style(window, GWL_EXSTYLE) & WS_EX_TOOLWINDOW) == 0 {
+            // The order can change halfway: none is told twice, nor is it gone round for ever.
+            if out.contains(window) {
+                break
+            }
+            out.push(window)
+        }
+        window = FrostSys.find(0, window, 0, 0)
+    }
+    out
+}
+
+/// Chooses what shows through `window`, in its dark or light version, and rounds its corners.
+/// False when the system can't: before Windows 11 22H2, and outside Windows.
+pub fn put(window: u64, behind: Behind, dark: bool) -> bool needs { FrostSys } {
+    if !(std.os.target() is .Windows) || window == 0 {
+        return false
+    }
+    let on: i32 = if dark { 1 } else { 0 }
+    let _ = FrostSys.set(window, DARK_MODE, mut on, 4)
+    let round = ROUND
+    let _ = FrostSys.set(window, CORNERS, mut round, 4)
+    // The effect is only drawn where the frame of the window reaches.
+    let all: i32 = if behind == .Clear { 0 } else { -1 }
+    let margins = Margins { left: all, right: all, top: all, bottom: all }
+    let _ = FrostSys.extend(window, mut margins)
+    let kind: i32 = match behind { .Clear => 1, .Mica => 2, .Acrylic => 3 }
+    FrostSys.set(window, BACKDROP, mut kind, 4) == 0
+}
+
+/// What was chosen for `window`. `None` when it was nothing, or can't be known.
+pub fn of(window: u64) -> Option<Behind> needs { FrostSys } {
+    if !(std.os.target() is .Windows) || window == 0 {
+        return .None
+    }
+    let kind: i32 = 0
+    if FrostSys.get(window, BACKDROP, mut kind, 4) != 0 {
+        return .None
+    }
+    match kind { 1 => .Some(.Clear), 2 => .Some(.Mica), 3 => .Some(.Acrylic), _ => .None }
+}

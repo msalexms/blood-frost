@@ -1,0 +1,15 @@
+/// What shows through a translucent window on Windows: blurred, or as it is.
+Package {
+    name: "frost"
+    version: "0.1.0"
+    src: "."
+    ffi: Ffi {
+        symbols: [
+            "DwmSetWindowAttribute", "DwmGetWindowAttribute", "DwmExtendFrameIntoClientArea",
+            "FindWindowExW", "GetWindowThreadProcessId", "GetCurrentProcessId", "IsWindowVisible", "GetWindow", "GetWindowLongPtrW",
+            // For the tests, which make windows.
+            "CreateWindowExW", "DestroyWindow",
+        ]
+        windows: Link { libs: ["user32", "dwmapi"] }
+    }
+}

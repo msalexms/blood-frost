@@ -1,0 +1,57 @@
+namespace frost
+
+extern service TestSys {
+    @target(os = "windows")
+    fn create(extra: u32, @ptr class: [u16], title: u64, style: u32, x: i32, y: i32, w: i32, h: i32, parent: u64, menu: u64, module: u64, data: u64) -> u64 = "CreateWindowExW";
+    @target(os = "windows")
+    fn destroy(window: u64) -> i32 = "DestroyWindow";
+}
+
+const WS_POPUP: u32 = 0x80000000
+const WS_VISIBLE: u32 = 0x10000000
+const WS_EX_LAYERED: u32 = 0x80000
+const WS_EX_NOACTIVATE: u32 = 0x8000000
+
+/// A window of a pixel out of the screen, that takes the keyboard from nobody.
+fn make(extra: u32, style: u32, owner: u64) -> u64 needs { TestSys } {
+    TestSys.create(WS_EX_NOACTIVATE | extra, std.sys.utf8_to_utf16_nul("STATIC"), 0, WS_POPUP | style, -32000, -32000, 1, 1, owner, 0, 0, 0)
+}
+
+test "the windows of the program" {
+    provide { FrostSys, TestSys } {
+        if std.os.target() is .Windows {
+            let main = make(0, WS_VISIBLE, 0)
+            let hidden = make(0, 0, 0)
+            let tool = make(0x80, WS_VISIBLE, 0)
+            let owned = make(0, WS_VISIBLE, main)
+            let all = windows()
+            assert main != 0 && all.contains(main)
+            assert !all.contains(hidden) && !all.contains(tool) && !all.contains(owned)
+            for w in [owned, tool, hidden, main] {
+                let _ = TestSys.destroy(w)
+            }
+            assert !windows().contains(main)
+        } else {
+            assert windows().is_empty()
+        }
+    }
+}
+
+test "what shows behind a window" {
+    provide { FrostSys, TestSys } {
+        if std.os.target() is .Windows {
+            let w = make(WS_EX_LAYERED, 0, 0)
+            // Before Windows 11 22H2 it is refused.
+            if put(w, .Acrylic, true) {
+                for one in [Behind.Acrylic, .Mica, .Clear] {
+                    assert put(w, one, false) && of(w) == .Some(one)
+                }
+            } else {
+                assert of(w).is_none()
+            }
+            let _ = TestSys.destroy(w)
+            assert !put(w, .Mica, true) && of(w).is_none()
+        }
+        assert !put(0, .Acrylic, true) && of(0).is_none()
+    }
+}
