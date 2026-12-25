@@ -87,12 +87,20 @@ pub fn put(window: u64, behind: Behind, dark: bool) -> bool needs { FrostSys } {
     let _ = FrostSys.set(window, DARK_MODE, mut on, 4)
     let round = ROUND
     let _ = FrostSys.set(window, CORNERS, mut round, 4)
-    // The effect is only drawn where the frame of the window reaches.
-    let all: i32 = if behind == .Clear { 0 } else { -1 }
-    let margins = Margins { left: all, right: all, top: all, bottom: all }
-    let _ = FrostSys.extend(window, mut margins)
     let kind: i32 = match behind { .Clear => 1, .Mica => 2, .Acrylic => 3 }
     FrostSys.set(window, BACKDROP, mut kind, 4) == 0
+}
+
+/// Makes the frame of `window` reach all its inside, or only its edges as usual. Only for windows
+/// drawn with GDI or on a surface of their own, where the effect isn't seen inside without it: the
+/// system also paints its title bar under the inside. False when it can't.
+pub fn extend(window: u64, inside: bool) -> bool needs { FrostSys } {
+    if !(std.os.target() is .Windows) || window == 0 {
+        return false
+    }
+    let all: i32 = if inside { -1 } else { 0 }
+    let margins = Margins { left: all, right: all, top: all, bottom: all }
+    FrostSys.extend(window, mut margins) == 0
 }
 
 /// What was chosen for `window`. `None` when it was nothing, or can't be known.

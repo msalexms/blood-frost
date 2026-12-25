@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.0
+
+- `put` no longer extends the frame, which showed the title bar of the system under translucent windows that draw their own. `extend` does it, for the windows that need it.
+
 ## 0.1.1
 
 - The tests also run outside Windows.

@@ -56,6 +56,7 @@ test "what shows behind a window" {
             } else {
                 assert of(w).is_none()
             }
+            assert extend(w, true) && extend(w, false)
             unmake(w)
             assert !put(w, .Mica, true) && of(w).is_none()
         }
@@ -64,7 +65,7 @@ test "what shows behind a window" {
 
 test "without a window, or outside Windows, there is nothing" {
     provide { FrostSys } {
-        assert !put(0, .Acrylic, true) && of(0).is_none()
+        assert !put(0, .Acrylic, true) && of(0).is_none() && !extend(0, true)
         if !(std.os.target() is .Windows) {
             assert windows().is_empty() && !put(1, .Mica, false)
         }

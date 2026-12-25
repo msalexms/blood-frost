@@ -23,7 +23,7 @@ Requires Blood 0.0.19. Add to your `package.blood`:
 deps: [
     Dep {
         name: "frost",
-        source: .Git { url: "https://github.com/msalexms/blood-frost", tag: "v0.1.1" },
+        source: .Git { url: "https://github.com/msalexms/blood-frost", tag: "v0.2.0" },
         allow_ffi: true,
     },
 ]
@@ -36,14 +36,15 @@ Then `blood pkg lock`. Provide `frost.FrostSys` in `main`.
 | Function | Does |
 | --- | --- |
 | `put(window, behind, dark)` | Shows `.Acrylic`, `.Mica` or `.Clear` through `window`, in its dark or light version, and rounds its corners. False when Windows can't |
+| `extend(window, inside)` | Makes the frame reach the whole inside. Only for windows without `WS_EX_NOREDIRECTIONBITMAP`, where the effect isn't seen inside otherwise |
 | `of(window)` | What was chosen for it, or `None` |
 | `windows()` | The main windows of this program that can be seen, for when the toolkit doesn't tell its `HWND`s |
 
-The effect shows only where the window draws with an alpha below 1: how strong it looks is up to what you paint over it. In Blood's `ui`, paint the root with a translucent colour, or with none.
+The effect shows only where the window draws with an alpha below 1: how strong it looks is up to what you paint over it. For a window without the title bar of the system, see [blood-frameless](https://github.com/msalexms/blood-frameless). In Blood's `ui`, paint the root with a translucent colour, or with none.
 
 ## How it works
 
-`put` sets three attributes of the Desktop Window Manager with `DwmSetWindowAttribute`: `DWMWA_SYSTEMBACKDROP_TYPE`, `DWMWA_USE_IMMERSIVE_DARK_MODE` and `DWMWA_WINDOW_CORNER_PREFERENCE`. It also extends the frame over the whole window with `DwmExtendFrameIntoClientArea`, since the effect is only drawn there. Windows does the blur, so it costs nothing while nothing moves.
+`put` sets three attributes of the Desktop Window Manager with `DwmSetWindowAttribute`: `DWMWA_SYSTEMBACKDROP_TYPE`, `DWMWA_USE_IMMERSIVE_DARK_MODE` and `DWMWA_WINDOW_CORNER_PREFERENCE`. `extend` is `DwmExtendFrameIntoClientArea`; with it the system also paints its title bar under the inside, which shows if the window draws its own. Windows does the blur, so it costs nothing while nothing moves.
 
 ## Limits
 
