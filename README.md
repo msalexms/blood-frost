@@ -6,7 +6,7 @@
 
 **What shows through a translucent window on Windows 11, for [Blood](https://github.com/anomalyco/blood) programs.**
 
-The desktop blurred (acrylic), only the wallpaper (mica), or everything as it is. For a window made by a toolkit that draws with transparency but doesn't let you choose, such as Blood's own `ui`: all it needs is the window's `HWND`.
+The desktop blurred (acrylic), only the wallpaper (mica), or everything as it is. For a window made by a toolkit that draws with transparency but doesn't let you choose among them: all it needs is the window's `HWND`. Blood's own `ui` has acrylic, with `Window.set_glass`, and mica without it.
 
 ## Features
 
@@ -51,7 +51,7 @@ fn frost_all(dark: bool) -> bool needs { frost.FrostSys } {
 
 ## Guide
 
-The effect shows only where the window draws with an alpha below 1: how strong it looks is up to what you paint over it. In Blood's `ui`, paint the root with a translucent colour, or with none.
+The effect shows only where the window draws with an alpha below 1: how strong it looks is up to what you paint over it. In Blood's `ui`, paint the root with a translucent colour, or with none. `ui` also puts its own choice back when the colours of Windows change, so call `put` again after that.
 
 `extend` is only for windows without `WS_EX_NOREDIRECTIONBITMAP`, where the effect isn't seen inside without it.
 
